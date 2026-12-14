@@ -114,13 +114,30 @@ const fetchStudentsForClassAndTerm = async (classId: string, termId?: string) =>
     }
   }
 
+  if (termId && studentIds.length === 0) {
+    return [];
+  }
+
   if (studentIds.length > 0) {
     const { data: students } = await supabase.from("students").select("*").in("id", studentIds).order("full_name");
     return students || [];
   }
 
   const { data: currentStudents } = await supabase.from("students").select("*").eq("class_id", classId).order("full_name");
-  return currentStudents || [];
+  if (currentStudents && currentStudents.length > 0) return currentStudents;
+
+  // Promotions move students.class_id to the next class. When a teacher opens
+  // an empty current roster, still show students who belonged to this class in
+  // any recorded academic year so the class page is not misleadingly blank.
+  const { data: historicalEnrollments } = await supabase
+    .from("student_enrollments")
+    .select("student_id")
+    .eq("class_id", classId);
+  const historicalIds = [...new Set((historicalEnrollments || []).map((row: any) => row.student_id).filter(Boolean))];
+  if (historicalIds.length === 0) return [];
+
+  const { data: historicalStudents } = await supabase.from("students").select("*").in("id", historicalIds).order("full_name");
+  return historicalStudents || [];
 };
 
 const formatDateTime = (d: Date) => ({
@@ -889,8 +906,7 @@ const SubjectClassStudents = ({ classId, className, subjectName, onBack }: { cla
   const { data: students } = useQuery({
     queryKey: ["subject-class-students", classId],
     queryFn: async () => {
-      const { data } = await supabase.from("students").select("*").eq("class_id", classId).order("full_name");
-      return data || [];
+      return fetchStudentsForClassAndTerm(classId);
     },
   });
 
