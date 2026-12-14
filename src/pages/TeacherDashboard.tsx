@@ -97,6 +97,32 @@ const getTitledName = (fullName?: string | null) => {
   return titleMatch ? `${titleMatch[1]} ${lastName}` : withoutTitle.split(" ")[0];
 };
 
+// Report-card classes can be historical: promotions update students.class_id,
+// while student_enrollments keeps the class for each academic year.
+const fetchStudentsForClassAndTerm = async (classId: string, termId?: string) => {
+  let studentIds: string[] = [];
+
+  if (termId) {
+    const { data: term } = await supabase.from("terms").select("academic_year").eq("id", termId).maybeSingle();
+    if (term?.academic_year) {
+      const { data: enrollments } = await supabase
+        .from("student_enrollments")
+        .select("student_id")
+        .eq("class_id", classId)
+        .eq("academic_year", term.academic_year);
+      studentIds = (enrollments || []).map((row: any) => row.student_id).filter(Boolean);
+    }
+  }
+
+  if (studentIds.length > 0) {
+    const { data: students } = await supabase.from("students").select("*").in("id", studentIds).order("full_name");
+    return students || [];
+  }
+
+  const { data: currentStudents } = await supabase.from("students").select("*").eq("class_id", classId).order("full_name");
+  return currentStudents || [];
+};
+
 const formatDateTime = (d: Date) => ({
   date: d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
   time: d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
@@ -416,11 +442,10 @@ const HeadOfClassReports = ({ userId, headClasses }: { userId: string; headClass
     queryKey: ["hoc-class-data", classId, selTerm, selType],
     enabled: !!(classId && selTerm),
     queryFn: async () => {
-      const [{ data: students }, { data: cls }] = await Promise.all([
-        supabase.from("students").select("*").eq("class_id", classId).order("full_name"),
+      const [{ data: cls }, studentList] = await Promise.all([
         supabase.from("classes").select("report_format").eq("id", classId).single(),
+        fetchStudentsForClassAndTerm(classId, selTerm),
       ]);
-      const studentList = students || [];
       const isCommentMode = cls?.report_format === "comment";
       const studentIds = studentList.map((s: any) => s.id);
 
@@ -940,8 +965,7 @@ const MyClassView = ({ headClasses }: { headClasses: any[] }) => {
     queryKey: ["my-class-view", classId, selTerm, selType],
     enabled: !!classId,
     queryFn: async () => {
-      const { data: students } = await supabase.from("students").select("*").eq("class_id", classId).order("full_name");
-      const studentList = students || [];
+      const studentList = await fetchStudentsForClassAndTerm(classId, selTerm || undefined);
       const studentIds = studentList.map((s: any) => s.id);
 
       const { data: subjectAssignments } = await supabase
@@ -1258,8 +1282,7 @@ export const UploadResults = () => {
     queryKey: ["upload-class-data", selSubject, selTerm, selType],
     enabled: !!(selectedSubject && selTerm),
     queryFn: async () => {
-      const { data: students } = await supabase.from("students").select("*").eq("class_id", selectedSubject?.class_id).order("full_name");
-      const studentList = students || [];
+      const studentList = await fetchStudentsForClassAndTerm(selectedSubject!.class_id, selTerm || undefined);
       const studentIds = studentList.map((s: any) => s.id);
       const [existingRes, clsRes, midTermRes] = await Promise.all([
         studentIds.length > 0
