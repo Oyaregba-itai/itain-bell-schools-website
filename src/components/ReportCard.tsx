@@ -35,6 +35,17 @@ const getGradeInfo = (pct: number) =>
 // Round to 1 decimal place, removing trailing zero (24.5000…7 → 24.5, 24.0 → 24)
 const rnd1 = (n: number) => parseFloat(n.toFixed(1));
 
+// Reports show the beginning of the term that follows the selected report
+// term. Academic-year records are not always stored together, so derive the
+// sequence from the term name instead of relying on a same-year term row.
+const getNextTermLabel = (termName?: string) => {
+  const name = String(termName || "").toLowerCase();
+  if (name.includes("christmas")) return "Lent Term Begins";
+  if (name.includes("lent")) return "Trinity Term Begins";
+  if (name.includes("trinity")) return "Christmas Term Begins";
+  return "Next Term Begins";
+};
+
 const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint }: ReportCardProps) => {
   const displayGradeScale = GRADE_SCALE.map((grade, index) => ({
     ...grade,
@@ -316,8 +327,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
         </tr>`;
       }).join("");
       const daysAbsent = (daysOpen != null && daysPresent != null) ? daysOpen - daysPresent : "—";
-      const nextTermName = yearTerms?.[termOrder + 1]?.name || "Next Term";
-      const nextTermLabel = `${nextTermName} Begins`;
+      const nextTermLabel = getNextTermLabel(termName);
       const commentHtml = `<!DOCTYPE html><html><head><title>${studentName} — ${reportHeader}</title>
       <style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,sans-serif;font-size:12px;font-weight:500;color:#000;padding:12px}table{border-collapse:collapse}
       @media print{body{padding:0;font-size:12pt;font-weight:500;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}td{font-size:10.5pt!important;font-weight:500!important;color:#000;line-height:1.35}th{font-size:10.5pt!important;font-weight:800!important;color:#000;line-height:1.3}strong,b{font-weight:800!important}table{page-break-inside:auto}tr{page-break-inside:avoid;page-break-after:auto}@page{margin:9mm;size:A4}}</style>
@@ -550,7 +560,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
           <tr><td style="padding:4px 6px;border-bottom:1px solid #eee;font-weight:bold">Days School Open:</td><td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right">${daysOpen ?? "—"}</td></tr>
           <tr><td style="padding:4px 6px;border-bottom:1px solid #eee;font-weight:bold">Days Present:</td><td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right">${daysPresent ?? "—"}</td></tr>
           <tr><td style="padding:4px 6px;border-bottom:1px solid #eee;font-weight:bold">Days Absent:</td><td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right">${daysAbsent2}</td></tr>
-          <tr><td style="padding:4px 6px;font-weight:bold">Christmas Term Begins:</td><td style="padding:4px 6px;text-align:right;font-size:8px">${nextTermBegins ?? "—"}</td></tr>
+          <tr><td style="padding:4px 6px;font-weight:bold">${getNextTermLabel(termName)}:</td><td style="padding:4px 6px;text-align:right;font-size:8px">${nextTermBegins ?? "—"}</td></tr>
         </table>
       </td>
       <td style="border:1px solid #333;padding:6px 8px;vertical-align:top;width:50%">
@@ -652,6 +662,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
   const average = scoredResults.length > 0 ? totalObtained / scoredResults.length : 0;
   const studentName = student.full_name || `${student.first_name || ""} ${student.last_name || ""}`.trim();
   const reportLabel = resultType === "mid_term" ? "Mid Term" : "End of Term";
+  const nextTermLabel = getNextTermLabel((term as any)?.name);
   // Build per-subject previous term lookup for cumulative display (skip DNP rows)
   const prevBySubjectPreview: Record<string, number[]> = {};
   (prevTermResults || []).forEach((pr: any) => {
@@ -817,7 +828,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
                     ))}
                     <tr>
                       <td colSpan={2} className="py-1.5 px-2 font-bold text-white text-center rounded-sm mt-1" style={{ backgroundColor: "#e07b39" }}>
-                        {(yearTerms?.[termOrder + 1]?.name || "Next Term") + " Begins"}
+                        {nextTermLabel}
                       </td>
                     </tr>
                     <tr>
@@ -1033,7 +1044,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
                     ["Days School Open:", daysOpen ?? "—"],
                     ["Days Present:", daysPresent ?? "—"],
                     ["Days Absent:", daysOpen != null && daysPresent != null ? daysOpen - daysPresent : "—"],
-                    ["Christmas Term Begins:", nextTermBegins ?? "—"],
+                    [nextTermLabel + ":", nextTermBegins ?? "—"],
                   ].map(([l, v]) => (
                     <tr key={String(l)} className="border-b border-gray-200">
                       <td className="py-1 font-semibold pr-2">{l}</td>
