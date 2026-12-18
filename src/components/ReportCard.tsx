@@ -219,8 +219,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
     const { student, term, results, subjectStats, headTeacherComment, headOfSchoolComment, headTeacherName, headTeacherSignatureUrl, headOfSchoolSignatureUrl, isCommentMode, isHybridMode, daysOpen, daysPresent, nextTermBegins, yearTerms, termOrder, prevTermResults } = data;
     const isEndOfTerm = resultType === "end_of_term";
     const scoredResults = results.filter((r: any) => !r.did_not_participate);
-    const hasNewFormat = isEndOfTerm && scoredResults.some((r: any) => r.portfolio_score != null);
-    const outOf = isEndOfTerm ? (hasNewFormat ? 100 : 70) : 30;
+      const outOf = isEndOfTerm ? 100 : 30;
     const totalObtainable = scoredResults.length * outOf;
     const totalObtained = rnd1(scoredResults.reduce((s: number, r: any) => s + Number(r.total_score || 0), 0));
     const totalPct = totalObtainable > 0 ? (totalObtained / totalObtainable) * 100 : 0;
@@ -260,7 +259,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
         </tr>`;
       }
       const total = Number(r.total_score || 0);
-      const pct = isEndOfTerm ? (hasNewFormat ? total : (total / 70) * 100) : (total / 30) * 100;
+      const pct = isEndOfTerm ? total : (total / 30) * 100;
       const g = getGradeInfo(pct);
 
       if (isEndOfTerm) {
@@ -303,7 +302,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
 
     const bars = scoredResults.map((r: any) => {
       const score = Number(r.total_score || 0);
-      const pct = isEndOfTerm ? (hasNewFormat ? score : (score / 70) * 100) : (score / 30) * 100;
+      const pct = isEndOfTerm ? score : (score / 30) * 100;
       const g = getGradeInfo(pct);
       const h = Math.max(2, Math.round((pct / 100) * 70));
       const name = r.subjectName.substring(0, 8);
@@ -656,8 +655,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
   const { student, term, results, subjectStats, headTeacherComment, headOfSchoolComment, headTeacherName, headTeacherSignatureUrl, headOfSchoolSignatureUrl, isCommentMode, isHybridMode, daysOpen, daysPresent, nextTermBegins, yearTerms, termOrder, prevTermResults } = data;
   const isEndOfTerm = resultType === "end_of_term";
   const scoredResults = results.filter((r: any) => !r.did_not_participate);
-  const hasNewFormat = isEndOfTerm && scoredResults.some((r: any) => r.portfolio_score != null);
-  const outOfPreview = isEndOfTerm ? (hasNewFormat ? 100 : 70) : 30;
+  const outOfPreview = isEndOfTerm ? 100 : 30;
   const totalObtainable = scoredResults.length * outOfPreview;
   const totalObtained = rnd1(scoredResults.reduce((s: number, r: any) => s + Number(r.total_score || 0), 0));
   const totalPct = totalObtainable > 0 ? (totalObtained / totalObtainable) * 100 : 0;
@@ -877,7 +875,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
                       );
                     }
                     const total = Number(r.total_score || 0);
-                    const pct = hasNewFormat ? total : (total / 70) * 100;
+                    const pct = total;
                     const g = getGradeInfo(pct);
                     const stats = subjectStats[r.subject_id];
                     const portfolio = r.portfolio_score != null ? Number(r.portfolio_score) : "—";
@@ -943,7 +941,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
               <div className="flex items-end gap-px border-l border-b border-gray-400 h-16 px-0.5">
                 {scoredResults.map((r: any) => {
                   const score = Number(r.total_score || 0);
-                  const pct = hasNewFormat ? score : (score / 70) * 100;
+                  const pct = score;
                   const g = getGradeInfo(pct);
                   const h = Math.max(2, Math.round((pct / 100) * 52));
                   return (
@@ -1010,7 +1008,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
                       );
                     }
                     const total = Number(r.total_score || 0);
-                    const pct = hasNewFormat ? total : (total / 70) * 100;
+                    const pct = total;
                     const g = getGradeInfo(pct);
                     const stats = subjectStats[r.subject_id];
                     const portfolio = r.portfolio_score != null ? Number(r.portfolio_score) : "—";

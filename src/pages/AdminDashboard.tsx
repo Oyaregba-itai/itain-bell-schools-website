@@ -4078,7 +4078,7 @@ const ViewAllResults = ({ isSuperAdmin = true }: { isSuperAdmin?: boolean }) => 
       const score = parseFloat(editing.total_score) || 0;
       const { error } = await supabase.from("results").update({
         total_score: score,
-        grade_letter: getGradeLetterAdmin(score),
+        grade_letter: getGradeLetterAdmin(score, editing.result_type === "mid_term" ? 30 : 100),
         result_type: editing.result_type,
         teacher_comments: editing.teacher_comments || null,
       }).eq("id", editing.id);
