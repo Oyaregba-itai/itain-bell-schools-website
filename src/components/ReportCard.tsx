@@ -231,6 +231,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
     const dob = student.date_of_birth;
     const age = formatAge(dob, " YEARS");
     const termName = (term as any)?.name || "—";
+    const showCumulative = isEndOfTerm && /trinity/i.test(termName);
     const session = (term as any)?.academic_year || "—";
     const reportHeader = resultType === "mid_term" ? "MID TERM REPORT SHEET" : "END OF TERM REPORT SHEET";
     const scoreLabel = resultType === "mid_term" ? "Mid Term" : "End of Term";
@@ -248,7 +249,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
       prevBySubject[pr.subject_id][termIdx] = Number(pr.total_score || 0);
     });
 
-    const subjectColspan = isEndOfTerm ? 8 : 5;
+    const subjectColspan = isEndOfTerm ? (showCumulative ? 11 : 8) : 5;
     const subjectRows = results.map((r: any, i: number) => {
       const bg = i % 2 === 0 ? "#fff" : "#f8f9fa";
       const stats = subjectStats[r.subject_id];
@@ -273,6 +274,10 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
         const term2 = prevScores[1] != null ? prevScores[1] : "—";
         const prevSum = [term1, term2].filter(v => v !== "—").reduce((a: number, v) => a + Number(v), 0);
         const cumulative = rnd1(prevSum + total);
+        const cumulativeCells = showCumulative ? `
+          <td style="padding:4px 5px;border-bottom:1px solid #ddd;text-align:center">${term1}</td>
+          <td style="padding:4px 5px;border-bottom:1px solid #ddd;text-align:center">${term2}</td>
+          <td style="padding:4px 5px;border-bottom:1px solid #ddd;text-align:center;font-weight:bold">${cumulative}</td>` : "";
         return `<tr style="background:${bg}">
           <td style="padding:4px 6px;border-bottom:1px solid #ddd">${r.subjectName}</td>
           <td style="padding:4px 5px;border-bottom:1px solid #ddd;text-align:center">${portfolio}</td>
@@ -283,9 +288,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
           <td style="padding:4px 5px;border-bottom:1px solid #ddd;font-weight:bold;color:${g.color}">${g.remark}</td>
           <td style="padding:4px 5px;border-bottom:1px solid #ddd;text-align:center">${stats?.highest ?? "—"}</td>
           <td style="padding:4px 5px;border-bottom:1px solid #ddd;text-align:center">${stats?.lowest ?? "—"}</td>
-          <td style="padding:4px 5px;border-bottom:1px solid #ddd;text-align:center">${term1}</td>
-          <td style="padding:4px 5px;border-bottom:1px solid #ddd;text-align:center">${term2}</td>
-          <td style="padding:4px 5px;border-bottom:1px solid #ddd;text-align:center;font-weight:bold">${cumulative}</td>
+          ${cumulativeCells}
         </tr>`;
       }
       return `<tr style="background:${bg}">
@@ -447,9 +450,9 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
         <th style="padding:3px 3px;border:1px solid #bbb;text-align:center">Remark</th>
         <th style="padding:3px 3px;border:1px solid #bbb;text-align:center">Highest Score<br>Obtained in<br>Class</th>
         <th style="padding:3px 3px;border:1px solid #bbb;text-align:center">Lowest<br>Score<br>Obtained<br>in Class</th>
-        <th style="padding:3px 3px;border:1px solid #bbb;text-align:center">First Term<br>(100)</th>
+        ${showCumulative ? `<th style="padding:3px 3px;border:1px solid #bbb;text-align:center">First Term<br>(100)</th>
         <th style="padding:3px 3px;border:1px solid #bbb;text-align:center">Second<br>Term<br>(100)</th>
-        <th style="padding:3px 3px;border:1px solid #bbb;text-align:center">Cummulative<br>Total (300)</th>
+        <th style="padding:3px 3px;border:1px solid #bbb;text-align:center">Cummulative<br>Total (300)</th>` : ""}
       </tr>`;
 
     const showHybrid = isHybridMode && isEndOfTerm;
@@ -547,9 +550,9 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
         <th style="padding:4px 3px;border:1px solid #bbb;text-align:center">Remark</th>
         <th style="padding:4px 3px;border:1px solid #bbb;text-align:center">Highest<br>in Class</th>
         <th style="padding:4px 3px;border:1px solid #bbb;text-align:center">Lowest<br>in Class</th>
-        <th style="padding:4px 3px;border:1px solid #bbb;text-align:center">${t1Label}<br>(100)</th>
+        ${showCumulative ? `<th style="padding:4px 3px;border:1px solid #bbb;text-align:center">${t1Label}<br>(100)</th>
         <th style="padding:4px 3px;border:1px solid #bbb;text-align:center">${t2Label}<br>(100)</th>
-        <th style="padding:4px 3px;border:1px solid #bbb;text-align:center">Cumul.<br>(300)</th>
+        <th style="padding:4px 3px;border:1px solid #bbb;text-align:center">Cumul.<br>(300)</th>` : ""}
       </tr></thead>
       <tbody style="font-size:9px">${subjectRows}</tbody>
     </table>
@@ -673,6 +676,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
     prevBySubjectPreview[pr.subject_id][idx] = Number(pr.total_score || 0);
   });
   const termNamesPreview = (yearTerms || []).map((t: any) => t.name);
+  const showCumulativePreview = isEndOfTerm && /trinity/i.test((term as any)?.name || "");
   const t1LabelPreview = termNamesPreview[0] ? `${termNamesPreview[0]}` : "1st Term";
   const t2LabelPreview = termNamesPreview[1] ? `${termNamesPreview[1]}` : "2nd Term";
   const dob = student.date_of_birth;
@@ -855,9 +859,11 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
                     <th className="text-center px-1 py-1 border-b border-l border-gray-400 font-semibold">Remark</th>
                     <th className="text-center px-1 py-1 border-b border-l border-gray-400 font-semibold">Highest<br/>in Class</th>
                     <th className="text-center px-1 py-1 border-b border-l border-gray-400 font-semibold">Lowest<br/>in Class</th>
-                    <th className="text-center px-1 py-1 border-b border-l border-gray-400 font-semibold">First Term<br/>(100)</th>
-                    <th className="text-center px-1 py-1 border-b border-l border-gray-400 font-semibold">Second<br/>Term (100)</th>
-                    <th className="text-center px-1 py-1 border-b border-l border-gray-400 font-semibold">Cummulative<br/>Total (300)</th>
+                    {showCumulativePreview && <>
+                      <th className="text-center px-1 py-1 border-b border-l border-gray-400 font-semibold">First Term<br/>(100)</th>
+                      <th className="text-center px-1 py-1 border-b border-l border-gray-400 font-semibold">Second<br/>Term (100)</th>
+                      <th className="text-center px-1 py-1 border-b border-l border-gray-400 font-semibold">Cummulative<br/>Total (300)</th>
+                    </>}
                   </tr>
                 </thead>
                 <tbody>
@@ -866,7 +872,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
                       return (
                         <tr key={r.id} className={i % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                           <td className="px-2 py-1 border-b border-gray-200">{r.subjectName}</td>
-                          <td colSpan={11} className="px-1 py-1 border-b border-l border-gray-200 text-center text-gray-400 italic">Did not take part</td>
+                          <td colSpan={showCumulativePreview ? 11 : 8} className="px-1 py-1 border-b border-l border-gray-200 text-center text-gray-400 italic">Did not take part</td>
                         </tr>
                       );
                     }
@@ -894,9 +900,11 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
                         <td className="px-1 py-1 border-b border-l border-gray-200 font-semibold" style={{ color: g.color }}>{g.remark}</td>
                         <td className="px-1 py-1 border-b border-l border-gray-200 text-center">{stats?.highest ?? "—"}</td>
                         <td className="px-1 py-1 border-b border-l border-gray-200 text-center">{stats?.lowest ?? "—"}</td>
-                        <td className="px-1 py-1 border-b border-l border-gray-200 text-center">{String(term1)}</td>
-                        <td className="px-1 py-1 border-b border-l border-gray-200 text-center">{String(term2)}</td>
-                        <td className="px-1 py-1 border-b border-l border-gray-200 text-center font-bold">{String(cumulative)}</td>
+                        {showCumulativePreview && <>
+                          <td className="px-1 py-1 border-b border-l border-gray-200 text-center">{String(term1)}</td>
+                          <td className="px-1 py-1 border-b border-l border-gray-200 text-center">{String(term2)}</td>
+                          <td className="px-1 py-1 border-b border-l border-gray-200 text-center font-bold">{String(cumulative)}</td>
+                        </>}
                       </tr>
                     );
                   })}
@@ -984,9 +992,11 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
                     <th className="text-center px-1 py-1 border-b border-l border-gray-400 font-semibold">Remark</th>
                     <th className="text-center px-1 py-1 border-b border-l border-gray-400 font-semibold">Highest<br/>in Class</th>
                     <th className="text-center px-1 py-1 border-b border-l border-gray-400 font-semibold">Lowest<br/>in Class</th>
-                    <th className="text-center px-1 py-1 border-b border-l border-gray-400 font-semibold">{t1LabelPreview}<br/>(100)</th>
-                    <th className="text-center px-1 py-1 border-b border-l border-gray-400 font-semibold">{t2LabelPreview}<br/>(100)</th>
-                    <th className="text-center px-1 py-1 border-b border-l border-gray-400 font-semibold">Cumul.<br/>(300)</th>
+                    {showCumulativePreview && <>
+                      <th className="text-center px-1 py-1 border-b border-l border-gray-400 font-semibold">{t1LabelPreview}<br/>(100)</th>
+                      <th className="text-center px-1 py-1 border-b border-l border-gray-400 font-semibold">{t2LabelPreview}<br/>(100)</th>
+                      <th className="text-center px-1 py-1 border-b border-l border-gray-400 font-semibold">Cumul.<br/>(300)</th>
+                    </>}
                   </tr>
                 </thead>
                 <tbody>
@@ -995,7 +1005,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
                       return (
                         <tr key={r.id} className={i % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                           <td className="px-2 py-1 border-b border-gray-200">{r.subjectName}</td>
-                          <td colSpan={11} className="px-1 py-1 border-b border-l border-gray-200 text-center text-gray-400 italic">Did not take part</td>
+                          <td colSpan={showCumulativePreview ? 11 : 8} className="px-1 py-1 border-b border-l border-gray-200 text-center text-gray-400 italic">Did not take part</td>
                         </tr>
                       );
                     }
@@ -1023,14 +1033,16 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
                         <td className="px-1 py-1 border-b border-l border-gray-200 font-semibold" style={{ color: g.color }}>{g.remark}</td>
                         <td className="px-1 py-1 border-b border-l border-gray-200 text-center">{stats?.highest ?? "—"}</td>
                         <td className="px-1 py-1 border-b border-l border-gray-200 text-center">{stats?.lowest ?? "—"}</td>
-                        <td className="px-1 py-1 border-b border-l border-gray-200 text-center">{String(term1)}</td>
-                        <td className="px-1 py-1 border-b border-l border-gray-200 text-center">{String(term2)}</td>
-                        <td className="px-1 py-1 border-b border-l border-gray-200 text-center font-bold">{String(cumulative)}</td>
+                        {showCumulativePreview && <>
+                          <td className="px-1 py-1 border-b border-l border-gray-200 text-center">{String(term1)}</td>
+                          <td className="px-1 py-1 border-b border-l border-gray-200 text-center">{String(term2)}</td>
+                          <td className="px-1 py-1 border-b border-l border-gray-200 text-center font-bold">{String(cumulative)}</td>
+                        </>}
                       </tr>
                     );
                   })}
                   {!results.length && (
-                    <tr><td colSpan={12} className="px-4 py-6 text-center text-gray-400">No results for this report type.</td></tr>
+                    <tr><td colSpan={showCumulativePreview ? 12 : 9} className="px-4 py-6 text-center text-gray-400">No results for this report type.</td></tr>
                   )}
                 </tbody>
               </table>
