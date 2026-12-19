@@ -72,6 +72,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
       let headOfSchoolSignatureUrl = "";
       let isCommentMode = false;
       let isHybridMode = false;
+      let reportSubjectIds: string[] | null = null;
       let reportClassId = studentRes.data?.class_id || null;
       if (termRes.data?.academic_year) {
         const { data: historicalEnrollment } = await (supabase as any)
@@ -92,6 +93,17 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
           headTeacherName = headProfile?.full_name || "";
           headTeacherSignatureUrl = headProfile?.signature_url || "";
         }
+
+        // A student can have old results from a previous school section or
+        // class. A report must contain only the subjects assigned to the class
+        // for the selected report term, not every result ever attached to the
+        // student.
+        const { data: classAssignments } = await supabase
+          .from("subject_assignments")
+          .select("subject_id")
+          .eq("class_id", reportClassId);
+        const assignedIds = (classAssignments || []).map((a: any) => a.subject_id).filter(Boolean);
+        if (assignedIds.length > 0) reportSubjectIds = assignedIds;
       }
 
       // Get head of school signature — fetch from the super admin who has uploaded one
@@ -99,7 +111,9 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
       headOfSchoolSignatureUrl = hosProfile?.signature_url || "";
 
       // Get subject names
-      const results = resultsRes.data || [];
+      const results = (resultsRes.data || []).filter((r: any) =>
+        !reportSubjectIds || reportSubjectIds.includes(r.subject_id)
+      );
       const subjectIds = [...new Set(results.map((r: any) => r.subject_id).filter(Boolean))];
       let subjectMap: Record<string, string> = {};
       if (subjectIds.length > 0) {
@@ -122,8 +136,11 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
         const { data: classStudents } = await supabase.from("students").select("id").eq("class_id", classId);
         classStudentIds = (classStudents || []).map((s: any) => s.id);
       }
-      const { data: classResults } = await supabase.from("results").select("subject_id, total_score")
+      const classResultsQuery = supabase.from("results").select("subject_id, total_score")
         .eq("term_id", termId).eq("result_type", resultType).in("student_id", classStudentIds);
+      const { data: classResults } = reportSubjectIds
+        ? await classResultsQuery.in("subject_id", reportSubjectIds)
+        : await classResultsQuery;
 
       const subjectStats: Record<string, { highest: number; lowest: number }> = {};
       (classResults || []).forEach((r: any) => {
