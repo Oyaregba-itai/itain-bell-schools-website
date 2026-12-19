@@ -21,6 +21,7 @@ import ProfilePage from "@/components/ProfilePage";
 import { FinanceWorkspace } from "@/components/FinanceWorkspace";
 import { financeClient } from "@/lib/financeApi";
 import ReportCard from "@/components/ReportCard";
+import { sortTermsChronologically } from "@/lib/utils";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 
 const TeacherDashboard = () => {
@@ -451,7 +452,7 @@ const HeadOfClassReports = ({ userId, headClasses }: { userId: string; headClass
     queryKey: ["terms"],
     queryFn: async () => {
       const { data } = await supabase.from("terms").select("*").order("created_at");
-      return data || [];
+      return sortTermsChronologically(data || []);
     },
   });
 
@@ -973,7 +974,7 @@ const MyClassView = ({ headClasses }: { headClasses: any[] }) => {
     queryKey: ["terms"],
     queryFn: async () => {
       const { data } = await supabase.from("terms").select("*").order("created_at");
-      return data || [];
+      return sortTermsChronologically(data || []);
     },
   });
 
@@ -1281,7 +1282,7 @@ export const UploadResults = () => {
     queryKey: ["terms"],
     queryFn: async () => {
       const { data } = await supabase.from("terms").select("*").order("created_at");
-      return data || [];
+      return sortTermsChronologically(data || []);
     },
   });
 

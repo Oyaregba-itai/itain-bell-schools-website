@@ -33,3 +33,23 @@ export function formatAge(dob: string | null | undefined, suffix = " yrs"): stri
 
   return `${years}${showPlus ? "+" : ""}${suffix}`;
 }
+
+const TERM_ORDER: Record<string, number> = {
+  christmas: 0,
+  lent: 1,
+  trinity: 2,
+};
+
+/** Sort school terms by session and the academic sequence Christmas → Lent → Trinity. */
+export function sortTermsChronologically<T extends { name?: string | null; academic_year?: string | null }>(terms: T[]): T[] {
+  return [...terms].sort((a, b) => {
+    const yearA = Number.parseInt(String(a.academic_year || "").split("/")[0], 10) || 0;
+    const yearB = Number.parseInt(String(b.academic_year || "").split("/")[0], 10) || 0;
+    if (yearA !== yearB) return yearA - yearB;
+    const nameA = String(a.name || "").toLowerCase();
+    const nameB = String(b.name || "").toLowerCase();
+    const rankA = Object.entries(TERM_ORDER).find(([term]) => nameA.includes(term))?.[1] ?? 99;
+    const rankB = Object.entries(TERM_ORDER).find(([term]) => nameB.includes(term))?.[1] ?? 99;
+    return rankA - rankB;
+  });
+}

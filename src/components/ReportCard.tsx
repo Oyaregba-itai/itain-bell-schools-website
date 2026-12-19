@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { formatAge } from "@/lib/utils";
+import { formatAge, sortTermsChronologically } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -163,7 +163,7 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
           .select("id, name, created_at")
           .eq("academic_year", termRes.data.academic_year)
           .order("created_at", { ascending: true });
-        yearTerms = yt || [];
+        yearTerms = sortTermsChronologically(yt || []);
         termOrder = yearTerms.findIndex((t: any) => t.id === termId);
         const prevTermIds = yearTerms.slice(0, termOrder < 0 ? yearTerms.length : termOrder).map((t: any) => t.id);
         if (prevTermIds.length > 0) {
