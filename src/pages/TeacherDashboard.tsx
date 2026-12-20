@@ -21,7 +21,7 @@ import ProfilePage from "@/components/ProfilePage";
 import { FinanceWorkspace } from "@/components/FinanceWorkspace";
 import { financeClient } from "@/lib/financeApi";
 import ReportCard from "@/components/ReportCard";
-import { sortTermsChronologically } from "@/lib/utils";
+import { getClassReportMode, sortTermsChronologically } from "@/lib/utils";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 
 const TeacherDashboard = () => {
@@ -461,10 +461,10 @@ const HeadOfClassReports = ({ userId, headClasses }: { userId: string; headClass
     enabled: !!(classId && selTerm),
     queryFn: async () => {
       const [{ data: cls }, studentList] = await Promise.all([
-        supabase.from("classes").select("report_format").eq("id", classId).single(),
+        supabase.from("classes").select("name, report_format").eq("id", classId).single(),
         fetchStudentsForClassAndTerm(classId, selTerm),
       ]);
-      const isCommentMode = cls?.report_format === "comment";
+      const isCommentMode = getClassReportMode(cls?.name, cls?.report_format) === "comment";
       const studentIds = studentList.map((s: any) => s.id);
 
       // All subjects for this class
@@ -1305,7 +1305,7 @@ export const UploadResults = () => {
         studentIds.length > 0
           ? supabase.from("results").select("*").eq("subject_id", selectedSubject?.id).eq("term_id", selTerm).eq("result_type", selType).in("student_id", studentIds)
           : Promise.resolve({ data: [] as any[] }),
-        supabase.from("classes").select("report_format").eq("id", selectedSubject?.class_id).single(),
+        supabase.from("classes").select("name, report_format").eq("id", selectedSubject?.class_id).single(),
         selType === "end_of_term" && studentIds.length > 0
           ? supabase.from("results").select("student_id, total_score, did_not_participate").eq("subject_id", selectedSubject?.id).eq("term_id", selTerm).eq("result_type", "mid_term").in("student_id", studentIds)
           : Promise.resolve({ data: [] as any[] }),
@@ -1343,7 +1343,7 @@ export const UploadResults = () => {
         }
       }
 
-      return { students: studentList, existingMap, midTermMap, isCommentMode: clsRes.data?.report_format === "comment", prevTerms, prevTermMaps };
+      return { students: studentList, existingMap, midTermMap, isCommentMode: getClassReportMode(clsRes.data?.name, clsRes.data?.report_format) === "comment", prevTerms, prevTermMaps };
     },
   });
 

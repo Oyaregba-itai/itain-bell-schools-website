@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { formatAge, sortTermsChronologically } from "@/lib/utils";
+import { formatAge, getClassReportMode, sortTermsChronologically } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -86,8 +86,9 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
       if (reportClassId) {
         const { data: cls } = await supabase.from("classes").select("name, head_teacher_id, report_format").eq("id", reportClassId).single();
         className = cls?.name || "—";
-        isCommentMode = cls?.report_format === "comment";
-        isHybridMode = cls?.report_format === "hybrid";
+        const reportMode = getClassReportMode(cls?.name, cls?.report_format);
+        isCommentMode = reportMode === "comment";
+        isHybridMode = reportMode === "hybrid";
         if (cls?.head_teacher_id) {
           const { data: headProfile } = await supabase.from("profiles").select("full_name, signature_url").eq("user_id", cls.head_teacher_id).maybeSingle();
           headTeacherName = headProfile?.full_name || "";

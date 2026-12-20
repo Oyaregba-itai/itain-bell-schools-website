@@ -53,3 +53,10 @@ export function sortTermsChronologically<T extends { name?: string | null; acade
     return rankA - rankB;
   });
 }
+
+export function getClassReportMode(className?: string | null, storedFormat?: string | null): "comment" | "hybrid" | "score" {
+  const name = String(className || "").trim().toUpperCase();
+  if (name === "EXPLORERS" || name === "MAGNIFICENT") return "comment";
+  if (name === "DISCOVERERS" || name === "NOBLE") return "hybrid";
+  return storedFormat === "comment" || storedFormat === "hybrid" ? storedFormat : "score";
+}
