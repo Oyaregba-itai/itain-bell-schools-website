@@ -1163,7 +1163,7 @@ const getGradeForScore = (score: number, outOf: number) =>
   outOf > 0 ? gradeFromPct((score / outOf) * 100) : gradeFromPct(0);
 
 export const UploadResults = () => {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selSubject, setSelSubject] = useState("");
@@ -1175,13 +1175,14 @@ export const UploadResults = () => {
   const outOf = selType === "mid_term" ? 30 : 100;
 
   const { data: subjects } = useQuery({
-    queryKey: ["my-subjects", user?.id],
+    queryKey: ["my-subjects", user?.id, profile?.is_super_admin],
     queryFn: async () => {
       if (!user?.id) return [];
-      const { data: own } = await supabase
+      let assignmentQuery = supabase
         .from("subject_assignments")
-        .select("subject_id, class_id, teacher_id, subjects(id, name), classes(id, name)")
-        .eq("teacher_id", user.id);
+        .select("subject_id, class_id, teacher_id, subjects(id, name), classes(id, name)");
+      if (!profile?.is_super_admin) assignmentQuery = assignmentQuery.eq("teacher_id", user.id);
+      const { data: own } = await assignmentQuery;
       const ownList = (own || []).map((a: any) => ({
         key: `${a.subject_id}__${a.class_id}`,
         id: a.subject_id,
