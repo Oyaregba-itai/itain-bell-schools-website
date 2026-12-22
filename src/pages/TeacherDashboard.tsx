@@ -102,9 +102,11 @@ const getTitledName = (fullName?: string | null) => {
 // while student_enrollments keeps the class for each academic year.
 const fetchStudentsForClassAndTerm = async (classId: string, termId?: string) => {
   let studentIds: string[] = [];
+  let termIsActive = false;
 
   if (termId) {
-    const { data: term } = await supabase.from("terms").select("academic_year").eq("id", termId).maybeSingle();
+    const { data: term } = await supabase.from("terms").select("academic_year, is_active").eq("id", termId).maybeSingle();
+    termIsActive = !!term?.is_active;
     if (term?.academic_year) {
       const { data: enrollments } = await supabase
         .from("student_enrollments")
@@ -113,6 +115,15 @@ const fetchStudentsForClassAndTerm = async (classId: string, termId?: string) =>
         .eq("academic_year", term.academic_year);
       studentIds = (enrollments || []).map((row: any) => row.student_id).filter(Boolean);
     }
+  }
+
+  // The active session may be using the current class roster before its
+  // student_enrollments rows have been created. Do not make the live teacher
+  // page appear empty in that case; historical terms still require their
+  // session-specific enrollment records above.
+  if (termId && studentIds.length === 0 && termIsActive) {
+    const { data: activeStudents } = await supabase.from("students").select("*").eq("class_id", classId).order("full_name");
+    return activeStudents || [];
   }
 
   if (termId && studentIds.length === 0) {
