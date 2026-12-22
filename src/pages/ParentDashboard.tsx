@@ -254,7 +254,7 @@ const ChildrenResults = () => {
 
       const [studentsRes, termsRes] = await Promise.all([
         supabase.from("students").select("id, first_name, last_name, full_name").in("id", childIds),
-        termIds.length > 0 ? supabase.from("terms").select("id, name").in("id", termIds) : { data: [] },
+        termIds.length > 0 ? supabase.from("terms").select("id, name, academic_year").in("id", termIds) : { data: [] },
       ]);
 
       const studentsMap = new Map();
@@ -275,7 +275,12 @@ const ChildrenResults = () => {
   const byStudent = childIds.map((id: string) => {
     const student = studentsMap.get(id);
     const studentSubs = submissions.filter((s: any) => s.student_id === id);
-    const byTerm = Array.from(new Map(studentSubs.map((s: any) => [s.term_id, s])).values());
+      const byTerm = Array.from(studentSubs.reduce((map: Map<string, any>, submission: any) => {
+        const existing = map.get(submission.term_id) || { term_id: submission.term_id, resultTypes: [] };
+        if (!existing.resultTypes.includes(submission.result_type)) existing.resultTypes.push(submission.result_type);
+        map.set(submission.term_id, existing);
+        return map;
+      }, new Map<string, any>()).values());
     return { student, byTerm };
   }).filter((g: any) => g.student);
 
@@ -316,9 +321,9 @@ const ChildrenResults = () => {
                 const term = termsMap.get(sub.term_id);
                 return (
                   <div key={sub.term_id} className="border border-border rounded-xl p-4 space-y-3">
-                    <p className="text-sm font-medium text-foreground">{term?.name || "—"}</p>
+                    <p className="text-sm font-medium text-foreground">{term?.name || "—"}{term?.academic_year ? ` (${term.academic_year})` : ""}</p>
                     <div className="space-y-2">
-                      {(["mid_term", "end_of_term"] as const).map((type) => (
+                      {(["mid_term", "end_of_term"] as const).filter(type => sub.resultTypes.includes(type)).map((type) => (
                         <div key={type} className="flex gap-1.5">
                           <button
                             onClick={() => setReportCard({ studentId: student.id, termId: sub.term_id, resultType: type })}
