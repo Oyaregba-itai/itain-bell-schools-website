@@ -236,7 +236,9 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
     if (!data) return;
     const { student, term, results, subjectStats, headTeacherComment, headOfSchoolComment, headTeacherName, headTeacherSignatureUrl, headOfSchoolSignatureUrl, isCommentMode, isHybridMode, daysOpen, daysPresent, nextTermBegins, yearTerms, termOrder, prevTermResults } = data;
     const isEndOfTerm = resultType === "end_of_term";
-    const scoredResults = results.filter((r: any) => !r.did_not_participate);
+    // A missing score is not a zero. Only submitted numeric scores contribute to
+    // the overall percentage; otherwise incomplete records can incorrectly become E/NME.
+    const scoredResults = results.filter((r: any) => !r.did_not_participate && r.total_score != null);
       const outOf = isEndOfTerm ? 100 : 30;
     const totalObtainable = scoredResults.length * outOf;
     const totalObtained = rnd1(scoredResults.reduce((s: number, r: any) => s + Number(r.total_score || 0), 0));
@@ -274,6 +276,12 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
         return `<tr style="background:${bg}">
           <td style="padding:5px 8px;border-bottom:1px solid #ddd">${r.subjectName}</td>
           <td colspan="${subjectColspan}" style="padding:5px 8px;border-bottom:1px solid #ddd;text-align:center;color:#888;font-style:italic">Did not take part</td>
+        </tr>`;
+      }
+      if (r.total_score == null) {
+        return `<tr style="background:${bg}">
+          <td style="padding:5px 8px;border-bottom:1px solid #ddd">${r.subjectName}</td>
+          <td colspan="${subjectColspan}" style="padding:5px 8px;border-bottom:1px solid #ddd;text-align:center;color:#888;font-style:italic">No score entered</td>
         </tr>`;
       }
       const total = Number(r.total_score || 0);
@@ -672,7 +680,9 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
 
   const { student, term, results, subjectStats, headTeacherComment, headOfSchoolComment, headTeacherName, headTeacherSignatureUrl, headOfSchoolSignatureUrl, isCommentMode, isHybridMode, daysOpen, daysPresent, nextTermBegins, yearTerms, termOrder, prevTermResults } = data;
   const isEndOfTerm = resultType === "end_of_term";
-  const scoredResults = results.filter((r: any) => !r.did_not_participate);
+  // A missing score is not a zero. Only submitted numeric scores contribute to
+  // the overall percentage; otherwise incomplete records can incorrectly become E/NME.
+  const scoredResults = results.filter((r: any) => !r.did_not_participate && r.total_score != null);
   const outOfPreview = isEndOfTerm ? 100 : 30;
   const totalObtainable = scoredResults.length * outOfPreview;
   const totalObtained = rnd1(scoredResults.reduce((s: number, r: any) => s + Number(r.total_score || 0), 0));
@@ -892,6 +902,14 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
                         </tr>
                       );
                     }
+                    if (r.total_score == null) {
+                      return (
+                        <tr key={r.id} className={i % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                          <td className="px-2 py-1 border-b border-gray-200">{r.subjectName}</td>
+                          <td colSpan={showCumulativePreview ? 11 : 8} className="px-1 py-1 border-b border-l border-gray-200 text-center text-gray-400 italic">No score entered</td>
+                        </tr>
+                      );
+                    }
                     const total = Number(r.total_score || 0);
                     const pct = total;
                     const g = getGradeInfo(pct);
@@ -1025,6 +1043,14 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
                         </tr>
                       );
                     }
+                    if (r.total_score == null) {
+                      return (
+                        <tr key={r.id} className={i % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                          <td className="px-2 py-1 border-b border-gray-200">{r.subjectName}</td>
+                          <td colSpan={showCumulativePreview ? 11 : 8} className="px-1 py-1 border-b border-l border-gray-200 text-center text-gray-400 italic">No score entered</td>
+                        </tr>
+                      );
+                    }
                     const total = Number(r.total_score || 0);
                     const pct = total;
                     const g = getGradeInfo(pct);
@@ -1128,6 +1154,14 @@ const ReportCard = ({ studentId, termId, resultType, onClose, inline, autoPrint 
                         <tr key={r.id} className={i % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                           <td className="px-2 py-1 border-b border-gray-200">{r.subjectName}</td>
                           <td colSpan={5} className="px-1 py-1 border-b border-l border-gray-200 text-center text-gray-400 italic text-[9px]">Did not take part</td>
+                        </tr>
+                      );
+                    }
+                    if (r.total_score == null) {
+                      return (
+                        <tr key={r.id} className={i % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                          <td className="px-2 py-1 border-b border-gray-200">{r.subjectName}</td>
+                          <td colSpan={5} className="px-1 py-1 border-b border-l border-gray-200 text-center text-gray-400 italic text-[9px]">No score entered</td>
                         </tr>
                       );
                     }
